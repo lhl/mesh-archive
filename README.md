@@ -307,3 +307,13 @@ The [transcript](sources/hn-50924202-transcript.md),
 News discussion. They show what commenters said, and they don't independently
 confirm what happened to Anna's Archive. Research and earlier projects are
 cited in [PRIOR-ART.md](PRIOR-ART.md).
+
+## License
+
+The proposal and the prior-art survey, © 2026 lhl, are licensed under
+[CC BY 4.0](LICENSE). You're free to share and adapt them, including
+commercially, if you give credit and note your changes. You don't need a license
+to build something from the ideas.
+
+The Hacker News captures in `sources/` aren't covered. Those comments belong to
+the people who wrote them and are kept here as the record this proposal cites.
