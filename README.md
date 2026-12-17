@@ -1,210 +1,309 @@
-# Mesh Archive: keeping the books you care about in circulation
+# Mesh Archive: keeping human knowledge alive through the people who care about it
 
-Design proposal · Second draft · 2026-12-17
+Design proposal · Third draft · 2026-12-17
 
 Suppose you have a shelf of digitized mathematics books and 200 GB to spare.
 You'd like to keep your books available to other readers. With the space left
-over, you'd take whatever pre-1950 mathematics scans most need another copy.
-You'd like to keep doing this even if the site where you found them goes away.
+over, you'd take whatever old mathematics scans most need another copy. You'd
+like this to keep working even if the site where you found them goes away.
 
-Mesh Archive would let you make that offer to a collection. A curator publishes
-a portable catalog, volunteers keep overlapping parts of the collection, and
-readers can rebuild search from any copy of the catalog. The test is whether a
-new reader can find and recover a particular scan after the original publisher
-goes offline.
+Many people keep collections like that. This proposal asks whether their
+interests can be joined into something that protects the whole record, including
+the parts nobody is asking for today.
 
-## What has to survive
+## Why this matters
 
-In the [Hacker News discussion of Anna's Archive](https://news.ycombinator.com/item?id=50924202),
-[jarboot reproduced a statement](sources/hn-50924202-transcript.md#L6-L18)
-reporting that the team had lost access to its servers following what appeared
-to be an enforcement action. The same statement said volunteers and companies
-had backed up most of the data. It didn't say which files a reader could still
-retrieve. We don't know the extent of any permanent loss.
+A statement from Anna's Archive, [posted to Hacker News](sources/hn-50924202-transcript.md#L6-L18)
+on 16 December 2026, said its team had lost access to its servers after an
+apparent enforcement action. It said most of the data had been backed up. We
+don't know which files a reader could still retrieve.
 
-The thread captures a problem that predates the reported lockout.
-[robtherobber](sources/hn-50924202-transcript.md#L1032-L1037) wanted to help
-but found it hard to pick out the books they cared about. [ethersteeds](sources/hn-50924202-transcript.md#L1495-L1504)
-suggested a client that could put an existing personal library back into
-circulation. [stavros](sources/hn-50924202-transcript.md#L1759-L1768) described
-a system where an archive assigns rare files to donated disk space.
+Seizure is only the dramatic way to lose things. One study found
+[174 open-access journals](https://arxiv.org/abs/2008.11933) that had quietly
+vanished from the web between 2000 and 2019.
 
-Combine those ideas and let the volunteer's machine make the assignment.
-That requires preserving a connection that's easy to lose in a backup:
-**which bytes correspond to which edition, and where can a reader ask for them?**
-A directory of hash-named files and a list of torrent links can both survive
-without anyone being able to answer that question.
+We start from one position: **losing a work is permanent, and every other
+problem with it can be fixed later.** Copyright expires, owners change their
+minds, and bad scans can be redone from good ones. None of that helps if the
+last copy is gone. Whether a work should survive is a separate question from who
+may read it today.
+
+## The central tension
+
+People look after what they love. That's the most dependable motive available,
+and it has an obvious hole: some things have no one who loves them yet. The
+1932 regional crop survey matters enormously to whoever needs it in 2090.
+
+The thread contains the best case on each side.
+[robtherobber](sources/hn-50924202-transcript.md#L1031-L1037) wanted to help but
+gave up because the torrents couldn't be chosen by subject.
+[petra](sources/hn-50924202-transcript.md#L1463-L1466) pointed out that bundling
+makes people carry books they didn't choose.
+[\_\_MatrixMan\_\_](sources/hn-50924202-transcript.md#L4706-L4713) would prefer to
+donate drives and never choose at all.
+
+| Approach | What it does well | What it costs |
+| --- | --- | --- |
+| **Choose individual files** | Strongest motivation; you know what you're hosting | Unloved works get nothing; tracking every file is expensive |
+| **Take random bundles** | Even coverage; little to track | People won't host [things they can't identify](sources/hn-50924202-transcript.md#L1294-L1301); little reason to stay |
+| **Let an archive assign the rarest** | Puts each donated disk where it's needed | Depends on the archive, and on trusting its choices |
+| **A few institutions keep everything** | Reliable; simple to restore from | Few targets to sue, defund or hack |
+
+Each fails differently, so we'd combine them:
+
+- **Shelves.** You pick subjects. Each shelf is divided into packs of about
+  10 GB that deliberately mix well-known titles with obscure ones from the same
+  field. Choosing *geometry* means carrying some geometry nobody asked for.
+- **A commons share.** A visible, adjustable part of your space, perhaps 20%,
+  goes to whatever is most at risk in any subject you haven't excluded.
+- **Keepers.** A small number of libraries, societies or well-equipped
+  individuals hold entire collections, some of them offline.
+
+Packs rely on an effect [measured in BitTorrent](https://people.cs.umass.edu/~arun/papers/bundlingTR.pdf):
+bundling makes rare files much more likely to be available, provided people take
+the whole bundle. The client should therefore treat a pack as the normal unit, while
+listing its contents and letting you refuse it. Readers can still download a
+single book.
+
+## What has already been learned
+
+[PRIOR-ART.md](PRIOR-ART.md) surveys what has been tried. These findings shaped
+this draft most:
+
+- **Volunteer backup has been tried and lapsed.** Archive Team began copying the
+  Internet Archive to volunteers' disks in 2015, with sensible rules for checking
+  copies. By the end of 2016 it was unmaintained.
+- **Peer-checked copies have lasted.** The LOCKSS library network has compared
+  and repaired copies for over two decades.
+- **Popularity-driven storage drops the long tail.** Freenet discards whatever
+  is least requested. That's the opposite of an archive.
+- **Much of the placement design exists.** Stavros's
+  [Elephant](https://airplan.home.stavros.io/iryt7k6bd36p4ag4jsmgwwbuta/elephant-overview.html)
+  already assigns rare chunks to volunteers over ordinary BitTorrent.
+
+The protocols are mostly solved. Attention, upkeep and succession aren't, so
+this proposal spends its effort there.
 
 ## Follow one scan through the mesh
 
-Imagine a 1932 geometry textbook. A university has scanned a complete copy,
-including a foldout diagram. Another scan lacks the foldout. A historian wants
-the complete one. Both scans have the same author, title and publication year.
+Take a 1932 geometry textbook. One scan is complete, with a foldout diagram.
+Another lacks the foldout. The author, title and year are identical, and a
+historian needs the complete one.
 
-### Publish a catalog that travels with the collection
+**The catalog tells them apart.** It's a signed snapshot that anyone can copy,
+carry on a drive or check offline. It holds three kinds of record:
 
-The university exports a signed snapshot: a manifest listing the catalog files
-and their checksums, the records themselves and the torrent metadata needed to
-fetch the scans. Anyone can mirror the package or carry it on a drive. A reader
-who already trusts the university's signing key can verify it offline.
-
-| Record | Example | What it lets a reader do |
+| Record | Contains | Lets a reader |
 | --- | --- | --- |
-| Description | Edition, year, subjects, source library, rights statement and curator's note about the foldout | Choose between scans and see who made the claim |
-| File | SHA-256 digest of the complete file and byte length | Recognize an exact copy under a different name |
-| Location | Torrent info-hash and path within that torrent, or a mirror URL | Try another source for the same file |
+| Description | Edition, subjects, source, rights statement, a note about the foldout | Choose between scans and see who made each claim |
+| File | Length, SHA-256 digest and BitTorrent v2 `pieces root` | Recognize an exact copy under any name |
+| Location | Pack and path, torrent info-hash, mirror address | Try another source |
 
-Each description links to its files; each file can have many locations. The
-foldout note belongs to the particular scan. A checksum can confirm that the
-reader got the scan the curator described. Only someone inspecting the scan
-can confirm the foldout is there.
+The `pieces root` earns its place because
+[BitTorrent v2](https://www.bittorrent.org/beps/bep_0052.html) gives identical
+files the same root in every torrent. A client can match books across v2
+torrents from their metadata alone. Older torrents lack it, and computing it
+requires the file.
 
-A client imports selected collections into a local SQLite search index. A
-search for geometry works offline and shows which snapshot the results cover.
-The database is disposable: a new implementation can rebuild it from the
-records. The snapshot format and an example importer belong in every release.
+**A volunteer's library counts.** The client scans a folder you choose and finds
+exact matches under any filename. It shows what would be shared and waits for
+your approval. Changing a file's embedded title or cover changes its bytes, so
+an edited copy no longer matches. Keep an untouched original if you can.
 
-### Match a volunteer's library
+**The reader recovers it without the publisher.** They get the catalog from any
+holder, check the signature, search on their own machine and request the file
+from the swarm. If nobody answers, the result is *not reached*, with the date
+last seen. A drive in a cupboard and a lost book look the same from outside.
 
-With permission, the client scans a local directory and compares file lengths
-and digests with the catalog. It recognizes the complete scan even if the
-volunteer renamed it. Embedding a new cover changes the bytes, so the edited
-copy won't pass verification. Keep personal annotations in a separate file if
-you want to continue sharing the original.
+New packs should be hybrid torrents that work with both v1 and v2 clients. v1 is
+still what [some popular software](sources/hn-50924202-transcript.md#L1689-L1692)
+understands. Hybrids also align files so that one book can be checked without
+its neighbours.
 
-A match gives the client a list of known ways to serve the file. It still has
-to map the local path into each selected torrent and pass the torrent client's
-checks. It should show the volunteer exactly what would be shared before
-joining any swarm (the peers exchanging a particular torrent).
+## Knowing what's at risk
 
-### Recover the scan after the university goes offline
+Placement is only as good as the count of surviving copies, and the two possible
+errors aren't equally bad. Missing a real copy wastes some disk. Believing in a
+copy that doesn't exist can lose a book. That gives a simple rule:
 
-A reader gets the snapshot from a mathematics society and checks its signature
-against a key obtained independently. The reader searches by title, selects the
-scan with the foldout and opens the bundled torrent metadata. The client looks
-for peers, requests the file and checks the result against the catalog digest.
-The volunteer's copy can satisfy the request even if the university's website,
-search service and original seed are all gone.
+> **A claimed copy is a lead when you're searching, and counts for nothing when
+> you're deciding that something is safe.**
 
-If no peer responds, the reader can still take the digest to a library with an
-offline backup. The catalog should say *not reached* and record when the client
-last tried. It can't distinguish a drive in a cupboard from a lost file.
+A copy counts as safe only after someone has recently fetched a random piece of
+it and checked the result. This costs volunteers no extra privacy, because
+seeding is already visible to other peers. Anyone who prefers to hold copies
+quietly can; we'll undercount them and make a spare.
 
-## What BitTorrent supplies
+Some limits remain. A cheat can pass the test by fetching the piece from someone
+else. Volunteers behind home routers may be untestable. One person can pose as
+several. Volunteers known to a keeper or a local group therefore count for more
+than anonymous ones.
 
-Use existing torrents where they work. For new collections, prefer BitTorrent
-v2 bundles so a volunteer can serve individual files without adjacent data.
-The catalog provides the link between file identity and transfer:
+Tracking packs keeps this affordable. 1.1 PB makes about 110,000 packs of
+10 GB, so a volunteer's whole inventory fits in a 14 KB list of yes/no marks.
 
-- [BitTorrent v1 (BEP 3)](https://www.bittorrent.org/beps/bep_0003.html)
-  hashes pieces of a concatenated byte stream. A piece can span two files.
-  A volunteer with only the textbook may lack the bytes needed to verify a
-  boundary piece. Keep the original torrent metadata and flag such cases;
-  don't silently download or share an unrelated file to fill the gap.
-- [BitTorrent v2 (BEP 52)](https://www.bittorrent.org/beps/bep_0052.html)
-  aligns nonempty files to piece boundaries. Each has a `pieces root`, a hash
-  derived from a tree of file blocks. The torrent's **info-hash** identifies
-  its encoded `info` dictionary. Two bundles can share a file root and have
-  different info-hashes. Neither the file root nor the catalog's whole-file
-  digest tells a client which bundles contain the file.
-- The [distributed hash table (BEP 5)](https://www.bittorrent.org/beps/bep_0005.html)
-  helps clients find peers for a known torrent. A peer may have only parts of
-  it. Saving the torrent metadata avoids needing a live peer to supply that
-  metadata, but a fresh client still needs a way into the network.
+### How many people would it take?
 
-For a legacy import, start with the [torrent inventory discussed in the thread](sources/hn-50924202-transcript.md#L125-L131)
-and look for records linking individual files to descriptions. Report unmatched
-records separately. Computing a missing whole-file digest or v2 tree requires
-the bytes; a v1 info-hash alone won't do. If a torrent contains a single large
-compressed archive, extracting a book and publishing it separately creates a
-new distribution that needs its own sources.
+The thread puts the torrented collection at [1.1 PB](sources/hn-50924202-transcript.md#L962-L967).
+Other comments say 1.7 PB or 5 PB, and none of these figures is verified. For
+four copies of 1.1 PB:
 
-## Spending the next 200 GB
+| Average contribution | Volunteers needed |
+| --- | --- |
+| 1 TB | 4,400 |
+| 200 GB | 22,000 |
+| A 20% commons share of 200 GB | 110,000 |
 
-There are two different offers a volunteer can make. **Share my library** uses
-existing files without deleting them. **Donate space** lets the
-client download files into a separate, bounded store. Both can use the same
-subject filter. The second also needs a rule for what to fetch next.
+The last row shows that a commons share can't carry the collection by itself. If
+shelves and keepers left a tenth uncovered, it would take about 11,000 people.
+The earlier Internet Archive effort had dozens. Keepers are therefore essential,
+and the first collection should be small.
 
-Start with a small group of known mirrors. Each periodically signs a dated
-inventory of the files it has checked locally, batched by collection. A client
-keeps recent reports from mirrors it trusts. The signature tells us who made
-the report. It can't tell us whether two mirrors rent the same disk or whether
-either will answer tomorrow.
+Four copies is a starting point. If each has a 20% chance of disappearing in a
+year, independently and without repair, about 0.16% of packs would be lost: 176
+of 110,000. Prompt repair improves that greatly. One event that takes out half
+the copies at once makes it far worse, so it matters that copies sit in
+different countries, on different networks and with different people.
 
-Consider a volunteer with room for one more scan:
+## Removing single points of failure
 
-| Scan | Recent evidence | Action |
+| If this disappears | What carries on | What remains fragile |
 | --- | --- | --- |
-| Geometry, complete | One mirror reports it and responds | Copy it while the source is reachable |
-| Geometry, missing foldout | Several mirrors have served it recently | Defer it |
-| Algebra | Last report expired; no response | Queue a retry and list it for an offline search |
+| The website | Every volunteer has the catalog and can search it | New readers need to find a volunteer |
+| The publisher's servers | Packs are ordinary torrents | Anything never copied elsewhere |
+| The coordinator that suggests packs | Another can start from the public catalog; clients fall back to a random pack from your shelves | Placement gets less precise |
+| The signing key or its holder | Several named successors, published in advance | Readers must decide whom to trust |
+| The client software | Plain-text manifests and any BitTorrent program | Convenience |
+| The internet connection | Catalogs and packs on drives or tape | Someone has to carry them |
+| Funding | Volunteers pay for their own disks | Curation and keepers still cost money |
+| The core maintainers | Documented formats and more than one operator | **The likeliest failure, judging by precedent** |
 
-The first policy to test is to copy reachable files with the fewest recent
-mirror reports first. Randomize ties so volunteers don't all start with the same
-book. Reserve time to retry unknowns. Verify downloads before announcing them,
-periodically recheck stored files, and stop advertising corrupt copies. If the
-store fills, pause and show the volunteer what would need to be dropped. A
-burst of new reports should never trigger automatic deletion.
+Succession has already come up. One commenter asked why the
+[shutdown message wasn't signed](sources/hn-50924202-transcript.md#L4980-L4995),
+since that left room to doubt who wrote it. A catalog should name who may speak
+for it, and who takes over, long before anyone needs to know.
 
-This policy favors books with at least one advocate. To cover books nobody
-chooses, a library could reserve space for all titles with no reported copies
-outside the publisher. Publish a list of gaps so that decision is
-explicit. Without a commitment like that, the mesh can reproduce the same gaps
-in every volunteer's library.
+## Why would anyone stay?
 
-## Who maintains the catalog
+A rescue draws a crowd. Keeping one is harder: as of 2010, nearly five in six
+people who had joined BOINC's volunteer computing projects had stopped.
 
-A society that spots a missing page can publish a correction referencing the
-old record and its snapshot. Readers can subscribe to the society's updates
-alongside the university's. If the university disappears, its last signature
-remains verifiable; readers must decide whether to trust the society as a
-successor. Keep conflicting descriptions attributed rather than silently
-letting the newest timestamp win.
+What might help:
 
-Mirrors choose what to distribute and how to handle removal requests. They can
-withdraw a listing or stop serving a file, but can't recall copies already
-exported. Operators still have legal responsibilities. A rights statement is a
-claim to evaluate, not automatic permission to redistribute.
+- **It's useful to you first.** You get offline search of your own library,
+  damage detection, and replacements for corrupted files.
+- **It's specific.** "You hold one of two known copies of this crop survey"
+  means more than a bar showing terabytes.
+- **It belongs to a group.** A maths society or a local history club can look
+  after a shelf, notice gaps and welcome new people.
+- **It takes no upkeep.** Disk and bandwidth limits are yours. The client never
+  deletes your own files, and leaving politely gives others time to take over.
 
-Local search keeps queries on the reader's machine. Public torrent participation
-can reveal an IP address and an interest in a collection. Publishing an inventory
-can reveal much more. Leave both off until the volunteer opts in separately.
+We'd avoid credits and tokens at first. On one concert-recording site, the
+credit system [paid less for seeding old recordings](https://www.microsoft.com/en-us/research/wp-content/uploads/2016/02/P2PCommunities_Netecon11.pdf),
+the reverse of what an archive wants. Rewards can also crowd out the people who
+came because they cared. Simple recognition for holding rare material is worth
+testing.
 
-Someone still has to inspect scans, resolve disputed descriptions, maintain
-keys and pay for long-term storage. A society taking over a catalog needs a
-plan for that work as well as a copy of the data.
+## Thinking in decades
 
-## First experiment: turn off the publisher
+- **Check, then repair.** Disks fail silently. Reread everything on a schedule
+  and replace bad copies from good ones.
+- **Keep some copies out of reach.** An offline copy survives a bad update, an
+  attack or a mistaken deletion. Commenters worked out that 1.1 PB fits on
+  [37 tapes for about $11,000](sources/hn-50924202-transcript.md#L4555-L4582),
+  plus $20,000 for the drive.
+- **Assume the software is gone.** Each pack carries a plain-text list of its
+  contents and a page explaining how to read it.
+- **Keep original scans.** Text recognition improves, and errors or invented
+  passages can only be caught [against the page image](sources/hn-50924202-transcript.md#L1484).
+- **Preserve the context.** Who scanned it, what's missing and which edition it
+  is can be harder to recreate than the file.
+- **Rehearse the recovery.** Once a year, rebuild a shelf from volunteers alone.
 
-Start with a redistributable collection small enough to audit file by file.
-Include duplicate files under different names, distinct scans of one edition,
-a v1 boundary case and titles outside every volunteer's chosen subjects.
+Nobody can promise a century. The realistic aim is that each generation of
+keepers can hand over to the next without needing permission from the last.
 
-1. **Build the catalog exporter and offline reader first.** Give a second
-   operator only the snapshot, the format description and a trusted key.
-   Check that they can rebuild search and distinguish the two scans without
-   contacting the publisher. Reject a modified snapshot.
-2. **Test recovery with ordinary mirrors.** Take the publisher offline. From a
-   fresh machine, attempt every file using the remaining mirrors. Record which
-   descriptions resolve, which transfers finish within a fixed time limit and
-   which files pass the digest check. Include a deliberately unavailable file
-   to test how the client reports failure.
-3. **Test volunteer placement.** Replay the same outages, starting holdings,
-   interests, storage and bandwidth budgets with random selection and then
-   with the rarity policy. Include stale reports and mirrors that fail
-   together. Keep the recovery time limit identical across runs.
+## Law, risk and disagreement
 
-Compare the fraction of all cataloged files recovered and verified, then break
-it down by subject and by files with no subscribers. Report bytes recovered
-separately so a few large scans don't hide losses among small books. Measure
-inventory traffic, catalog size and volunteer upload costs alongside recovery.
+Much of what's most at risk is still in copyright, out of print and unavailable
+at any price. Preservation law recognizes the problem, mostly for institutions.
+[US law](https://www.law.cornell.edu/uscode/text/17/108) lets libraries make up
+to three replacement copies in certain cases, but digital ones can't be made
+available outside the building. The EU requires an exception for
+[cultural heritage institutions](https://www.legislation.gov.uk/eudr/2019/790/article/6)
+to copy works in their permanent collections. Neither covers someone sharing
+from home.
 
-If independent mirrors can hold the whole collection, publish the snapshots
-and use those mirrors. Add the scheduler only where partial copies are necessary
-and it recovers more files than random selection at a cost volunteers accept.
+So the design has to be honest with volunteers:
 
-The [saved transcript](sources/hn-50924202-transcript.md), [Algolia response](sources/hn-50924202-algolia.json)
-and [page capture](sources/hn-50924202-page.html) preserve the discussion that
-motivated this proposal. They are captures of the same conversation, not
-independent confirmation of the reported incident.
+- **Sharing in-copyright works can carry legal risk for the person sharing.**
+  BitTorrent shows your IP address to other peers. Decentralizing spreads that
+  risk across people and doesn't remove it. The client should say so before
+  sharing begins.
+- **Keeping and publishing are separate choices.** Institutions can hold
+  restricted material privately and open it when the law allows or the work
+  disappears elsewhere. [CLOCKSS](https://clockss.org/triggered-content/) does
+  this now with publishers' consent.
+- **You can refuse anything.** Rights status, subject and sensitivity are all
+  grounds for declining a pack. Some material, such as private records or images
+  of abuse, shouldn't be in the collection at all.
+
+There's a real argument on the other side. Authors and publishers need income,
+and free copies can reduce it. That bears on access to works still being sold.
+It's a weak reason to let the last copy of an unavailable work disappear. The
+lasting answer is legal reform, and a working archive helps make that case.
+
+## Choices and their costs
+
+| Choice | For | Against | Starting point |
+| --- | --- | --- | --- |
+| Full copies or coded fragments | Any full copy is readable by itself | Fragments survive more losses for the same space | Full copies; consider fragments among keepers |
+| Volunteer's choice or assigned | Choice motivates | Assignment covers gaps | Shelves plus a commons share |
+| Coordinator or none | Better placement and simpler software | A target, and a thing to maintain | Several replaceable ones |
+| Open or approved volunteers | Openness scales | Anonymous claims are weak evidence | Open to all, counted differently |
+| One catalog or many | One is easier to search | Many survive disputes and bad curators | Many signed catalogs, searched together |
+| Keep every scan or only the best | Keeping all avoids bad judgments | Near-duplicates use a lot of space | Keep all; copy the best most widely |
+
+## What to do first
+
+1. **Ask the people who've tried.** Talk to the IA.BAK maintainers about why it
+   stopped and to Stavros about working together. Either conversation could
+   change this plan.
+2. **Choose a small, freely shareable collection,** about 1 TB that a specific
+   community cares about. The risk and legal questions stay manageable, and a
+   few dozen volunteers are enough.
+3. **Turn off the publisher.** Give a second operator only the catalog, the
+   format description and a trusted key. Measure which files a newcomer can find,
+   fetch and verify.
+4. **Compare ways to place copies.** Simulate the same volunteers and outages
+   with free choice, random packs, and shelves plus a commons share. Report the
+   least popular tenth of files separately; that's where the designs differ.
+5. **Run it for a year.** Offer some volunteers shelves and others assigned
+   packs. Track who joins, who remains after 3, 6 and 12 months, and what they
+   hold. This tests the central idea, which no simulation can.
+
+We should drop or rethink the idea if volunteers who choose subjects don't stay
+longer than those who are assigned packs, or if their choices leave gaps that
+the commons share and keepers can't fill. In that case, supporting institutions
+directly would be the better use of everyone's effort.
+
+## Open questions
+
+- What should we protect: this exact file, any good scan of this edition, or the
+  work in any form? The answer changes what counts as a spare copy.
+- Who decides that a neglected subject deserves space, and how do we notice
+  languages and regions that are missing from the catalog altogether?
+- Do mixed packs still feel like *your* subject, or do people start refusing
+  them?
+- Which institutions would act as keepers, and what would they need from us?
+- How does a catalog recover when a trusted curator turns careless or hostile?
+
+## Sources
+
+The [transcript](sources/hn-50924202-transcript.md),
+[API response](sources/hn-50924202-algolia.json) and
+[page capture](sources/hn-50924202-page.html) are three records of one Hacker
+News discussion. They show what commenters said, and they don't independently
+confirm what happened to Anna's Archive. Research and earlier projects are
+cited in [PRIOR-ART.md](PRIOR-ART.md).
